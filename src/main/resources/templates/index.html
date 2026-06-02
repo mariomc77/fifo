@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Simulador FIFO</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+
+<div class="page">
+
+    <header class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">Simulador de memoria virtual</div>
+
+            <h1>Algoritmo de Reemplazo FIFO</h1>
+
+            <p>
+                Analiza paso a paso cómo se cargan, conservan y reemplazan páginas
+                dentro de los marcos de memoria utilizando la política
+                Primero en Entrar, Primero en Salir.
+            </p>
+
+            <div class="hero-actions">
+                <a href="#simulacion" class="hero-button">Iniciar simulación</a>
+                <a href="#teoria" class="hero-link">Ver explicación</a>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="memory-stack">
+                <div class="memory-row active">
+                    <span>Página 7</span>
+                    <small>Primera en entrar</small>
+                </div>
+                <div class="memory-row">
+                    <span>Página 0</span>
+                    <small>En memoria</small>
+                </div>
+                <div class="memory-row">
+                    <span>Página 1</span>
+                    <small>Última en entrar</small>
+                </div>
+            </div>
+
+            <div class="arrow-box">
+                FIFO →
+            </div>
+        </div>
+    </header>
+
+    <main class="grid">
+
+        <section class="card" id="simulacion">
+            <h2>Configuración de la simulación</h2>
+
+            <form th:action="@{/simulate}" th:object="${simulationForm}" method="post">
+
+                <label for="frames">Cantidad de marcos de memoria</label>
+                <input id="frames" type="number" min="1" max="10" th:field="*{frames}">
+
+                <label for="pageSequence">Secuencia de páginas</label>
+                <textarea id="pageSequence" th:field="*{pageSequence}"></textarea>
+
+                <p class="hint">
+                    Ingrese los números separados por espacios. Ejemplo:
+                    7 0 1 2 0 3 0 4 2 3 0 3 2
+                </p>
+
+                <div class="actions">
+                    <button type="submit">Simular FIFO</button>
+                    <a class="button secondary" th:href="@{/example}">Cargar ejemplo</a>
+                    <a class="button danger" th:href="@{/}">Limpiar</a>
+                </div>
+
+                <div class="error" th:if="${error != null}">
+                    <strong>Error:</strong>
+                    <span th:text="${error}"></span>
+                </div>
+
+            </form>
+        </section>
+
+        <section class="card theory" id="teoria">
+            <h2>Fundamento teórico</h2>
+
+            <p>
+                FIFO significa <strong>First In, First Out</strong>, es decir,
+                <strong>Primero en Entrar, Primero en Salir</strong>.
+            </p>
+
+            <p>
+                En paginación, cuando ocurre un fallo de página y todos los marcos
+                de memoria están ocupados, el sistema reemplaza la página más antigua,
+                o sea, la primera que fue cargada.
+            </p>
+
+            <div class="algorithm-box">
+                <span>Cola FIFO</span>
+                <p>Entrada → [ página antigua | página nueva ] → Salida</p>
+            </div>
+
+            <p>
+                Este simulador usa una cola para conservar el orden de llegada de las páginas
+                y una lista para representar los marcos de memoria.
+            </p>
+        </section>
+
+    </main>
+
+    <section class="card result-card" th:if="${result != null}">
+        <h2>Estadísticas finales</h2>
+
+        <div class="stats">
+            <div class="stat">
+                <span th:text="${result.totalReferences}">0</span>
+                <p>Referencias</p>
+            </div>
+
+            <div class="stat">
+                <span th:text="${result.frames}">0</span>
+                <p>Marcos</p>
+            </div>
+
+            <div class="stat fault-number">
+                <span th:text="${result.pageFaults}">0</span>
+                <p>Fallos de página</p>
+            </div>
+
+            <div class="stat hit-number">
+                <span th:text="${result.hits}">0</span>
+                <p>Aciertos</p>
+            </div>
+
+            <div class="stat">
+                <span th:text="${result.faultPercentage + '%'}">0%</span>
+                <p>Porcentaje de fallos</p>
+            </div>
+
+            <div class="stat">
+                <span th:text="${result.hitPercentage + '%'}">0%</span>
+                <p>Porcentaje de aciertos</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card result-card" th:if="${result != null}">
+        <h2>Estado final de memoria</h2>
+
+        <div class="memory">
+            <div class="frame" th:each="page, iter : ${result.finalMemoryState}">
+                <small th:text="'Marco ' + ${iter.index + 1}">Marco 1</small>
+                <strong th:text="${page}">-</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="card result-card" th:if="${result != null}">
+        <h2>Tabla completa de simulación</h2>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                <tr>
+                    <th>Paso</th>
+                    <th>Página solicitada</th>
+                    <th>Estado de memoria</th>
+                    <th>Resultado</th>
+                    <th>Página reemplazada</th>
+                    <th>Acción técnica</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="step : ${result.steps}">
+                    <td th:text="${step.stepNumber}">1</td>
+                    <td th:text="${step.currentPage}">7</td>
+
+                    <td>
+                        <span class="memory-text">[</span>
+                        <span th:each="page, iter : ${step.memoryState}">
+                            <span th:text="${page}">-</span>
+                            <span th:if="${!iter.last}"> | </span>
+                        </span>
+                        <span class="memory-text">]</span>
+                    </td>
+
+                    <td>
+                        <span th:if="${step.pageFault}" class="badge badge-fault">
+                            Fallo
+                        </span>
+
+                        <span th:unless="${step.pageFault}" class="badge badge-hit">
+                            Acierto
+                        </span>
+                    </td>
+
+                    <td th:text="${step.replacedPage}">-</td>
+                    <td th:text="${step.action}">
+                        Acción técnica
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card result-card" th:if="${result != null}">
+        <h2>Interpretación del resultado</h2>
+
+        <p>
+            La simulación procesó
+            <strong th:text="${result.totalReferences}">0</strong>
+            referencias de páginas usando
+            <strong th:text="${result.frames}">0</strong>
+            marcos de memoria.
+        </p>
+
+        <p>
+            Se generaron
+            <strong th:text="${result.pageFaults}">0</strong>
+            fallos de página y
+            <strong th:text="${result.hits}">0</strong>
+            aciertos. Un fallo ocurre cuando la página solicitada no está cargada
+            en memoria. Un acierto ocurre cuando la página ya se encuentra en memoria.
+        </p>
+
+        <p>
+            Cada vez que la memoria estaba llena, el algoritmo FIFO reemplazó la página
+            que llevaba más tiempo cargada, respetando el principio:
+            <strong>la primera página en entrar es la primera en salir.</strong>
+        </p>
+    </section>
+
+</div>
+
+</body>
+</html>
